@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.config import get_openfda_api_key, load_env_file
+from src.config import get_openfda_api_key, get_pg_config, load_env_file
 
 
 class TestConfig(unittest.TestCase):
@@ -42,6 +42,31 @@ class TestConfig(unittest.TestCase):
     def test_load_env_file_missing_path_does_not_raise(self):
         missing = Path("does_not_exist_12345.env")
         load_env_file(missing)
+
+    def test_get_pg_config_uses_defaults_and_env_password(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            env_path = Path(tmp_dir) / ".env"
+            env_path.write_text("PG_PASSWORD=secret_value\n", encoding="utf-8")
+            with patch.dict(os.environ, {}, clear=True):
+                cfg = get_pg_config(env_path)
+                self.assertEqual(
+                    cfg,
+                    {
+                        "host": "localhost",
+                        "port": "5432",
+                        "database": "fda_monitor",
+                        "username": "postgres",
+                        "password": "secret_value",
+                    },
+                )
+
+    def test_get_pg_config_raises_when_password_missing(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            env_path = Path(tmp_dir) / ".env"
+            env_path.write_text("PG_DB=fda_monitor\n", encoding="utf-8")
+            with patch.dict(os.environ, {}, clear=True):
+                with self.assertRaises(ValueError):
+                    get_pg_config(env_path)
 
 
 if __name__ == "__main__":

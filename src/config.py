@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data" / "raw"
@@ -29,3 +29,17 @@ def get_openfda_api_key(env_path: Optional[Path] = None) -> Optional[str]:
     load_env_file(env_path)
     api_key = os.environ.get("OPENFDA_API_KEY", "").strip()
     return api_key or None
+
+
+def get_pg_config(env_path: Optional[Path] = None) -> Dict[str, str]:
+    load_env_file(env_path)
+    password = os.environ.get("PG_PASSWORD", "").strip()
+    if not password:
+        raise ValueError("PG_PASSWORD is missing or empty. Set it in .env or your environment.")
+    return {
+        "host": os.environ.get("PG_HOST", "localhost").strip() or "localhost",
+        "port": os.environ.get("PG_PORT", "5432").strip() or "5432",
+        "database": os.environ.get("PG_DB", "fda_monitor").strip() or "fda_monitor",
+        "username": os.environ.get("PG_USER", "postgres").strip() or "postgres",
+        "password": password,
+    }
